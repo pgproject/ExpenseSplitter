@@ -40,14 +40,6 @@ namespace ExpenseSplitter.Infrastructure.Configurations
             builder.HasIndex(x => x.GoogleId)
                     .IsUnique()
                     .HasFilter("\"GoogleId\" IS NOT NULL");
-
-            builder.Property(x => x.FirstName)
-                .IsRequired(false)
-                .HasMaxLength(100);
-
-            builder.Property(x => x.LastName)
-                .IsRequired(false)
-                .HasMaxLength(100);
         }
     }
 }

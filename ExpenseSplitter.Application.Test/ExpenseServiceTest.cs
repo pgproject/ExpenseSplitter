@@ -1,13 +1,10 @@
 ﻿using ExpenseSplitter.Application.DTOs.Expense.Request;
 using ExpenseSplitter.Application.Interfaces;
-using ExpenseSplitter.Application.Interfaces.Groups;
 using ExpenseSplitter.Application.Interfaces.Users;
 using ExpenseSplitter.Application.Services;
 using ExpenseSplitter.Domain.Entities;
-using ExpenseSplitter.Domain.Entities.Groups;
 using ExpenseSplitter.Domain.Enums;
 using ExpenseSplitter.Domain.Exceptions.Expense;
-using ExpenseSplitter.Domain.Exceptions.Group;
 using Moq;
 
 namespace ExpenseSplitter.Application.Test
@@ -17,7 +14,6 @@ namespace ExpenseSplitter.Application.Test
         private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
         private readonly Mock<IExpenseRepository> _expenseRepositoryMock = new();
         private readonly Mock<IExpenseCategoryService> _expenseCategoryServiceMock = new();
-        private readonly Mock<IGroupRepository> _groupRepositoryMock = new();
 
         private readonly ExpenseService _expenseService;
 
@@ -26,8 +22,7 @@ namespace ExpenseSplitter.Application.Test
             _expenseService = new ExpenseService(
                 _currentUserServiceMock.Object,
                 _expenseRepositoryMock.Object,
-                _expenseCategoryServiceMock.Object,
-                _groupRepositoryMock.Object);
+                _expenseCategoryServiceMock.Object);
         }
 
         [Fact]
@@ -67,39 +62,24 @@ namespace ExpenseSplitter.Application.Test
                 Times.Once);
         }
 
-
         [Fact]
         public async Task CreateAsync_Should_AddAllocation_When_RequestContainsAllocation()
         {
             var userId = Guid.NewGuid();
             var categoryId = Guid.NewGuid();
-
+            var groupId = Guid.NewGuid();
             var participantIds = new List<Guid>
-            {
-                Guid.NewGuid(),
-                Guid.NewGuid()
-            };
-
-            var group = new Group(
-                "Test group",
-                userId,
-                new GroupSettings(Currency.PLN));
-
-            foreach (var participantId in participantIds)
-            {
-                group.AddMember(userId, participantId);
-            }
+        {
+            Guid.NewGuid(),
+            Guid.NewGuid()
+        };
 
             _currentUserServiceMock
                 .Setup(x => x.UserId)
                 .Returns(userId);
 
-            _groupRepositoryMock
-                .Setup(x => x.FindByIdAsync(group.Id))
-                .ReturnsAsync(group);
-
             var allocationRequest = new CreateExpenseAllocationRequest(
-                group.Id,
+                groupId,
                 participantIds);
 
             var request = new CreateExpenseRequest(
@@ -123,131 +103,14 @@ namespace ExpenseSplitter.Application.Test
 
             var allocation = Assert.Single(savedExpense.ExpenseAllocations);
 
-            Assert.Equal(group.Id, allocation.GroupId);
+            Assert.Equal(groupId, allocation.GroupId);
             Assert.Equal(participantIds, allocation.ParticipantUserIds);
             Assert.Equal(savedExpense.Id, allocation.ExpenseId);
 
-            _groupRepositoryMock.Verify(
-                x => x.FindByIdAsync(group.Id),
-                Times.Once);
-
             _expenseRepositoryMock.Verify(
                 x => x.SaveChangesAsync(),
                 Times.Once);
         }
-
-
-
-        [Fact]
-        public async Task CreateAsync_Should_Throw_When_GroupDoesNotExist()
-        {
-            var userId = Guid.NewGuid();
-            var groupId = Guid.NewGuid();
-
-            _currentUserServiceMock
-                .Setup(x => x.UserId)
-                .Returns(userId);
-
-            _groupRepositoryMock
-                .Setup(x => x.FindByIdAsync(groupId))
-                .ReturnsAsync((Group?)null);
-
-            var request = new CreateExpenseRequest(
-                "Dinner",
-                150m,
-                Guid.NewGuid(),
-                Currency.PLN,
-                DateTime.UtcNow,
-                new CreateExpenseAllocationRequest(
-                    groupId,
-                    new List<Guid> { userId }));
-
-            await Assert.ThrowsAsync<GroupNotFoundException>(
-                () => _expenseService.CreateAsync(request));
-
-            _expenseRepositoryMock.Verify(
-                x => x.AddAsync(It.IsAny<Expense>()),
-                Times.Never);
-
-            _expenseRepositoryMock.Verify(
-                x => x.SaveChangesAsync(),
-                Times.Never);
-        }
-
-        [Fact]
-        public async Task CreateAsync_Should_Throw_When_CurrentUserIsNotGroupMember()
-        {
-            var userId = Guid.NewGuid();
-            var ownerId = Guid.NewGuid();
-
-            var group = new Group(
-                "Test group",
-                ownerId,
-                new GroupSettings(Currency.PLN));
-
-            _currentUserServiceMock
-                .Setup(x => x.UserId)
-                .Returns(userId);
-
-            _groupRepositoryMock
-                .Setup(x => x.FindByIdAsync(group.Id))
-                .ReturnsAsync(group);
-
-            var request = new CreateExpenseRequest(
-                "Dinner",
-                150m,
-                Guid.NewGuid(),
-                Currency.PLN,
-                DateTime.UtcNow,
-                new CreateExpenseAllocationRequest(
-                    group.Id,
-                    new List<Guid> { ownerId }));
-
-            await Assert.ThrowsAsync<UserIsNotGroupMemberException>(
-                () => _expenseService.CreateAsync(request));
-
-            _expenseRepositoryMock.Verify(
-                x => x.AddAsync(It.IsAny<Expense>()),
-                Times.Never);
-        }
-
-        [Fact]
-        public async Task CreateAsync_Should_Throw_When_ParticipantIsNotGroupMember()
-        {
-            var userId = Guid.NewGuid();
-            var outsiderId = Guid.NewGuid();
-
-            var group = new Group(
-                "Test group",
-                userId,
-                new GroupSettings(Currency.PLN));
-
-            _currentUserServiceMock
-                .Setup(x => x.UserId)
-                .Returns(userId);
-
-            _groupRepositoryMock
-                .Setup(x => x.FindByIdAsync(group.Id))
-                .ReturnsAsync(group);
-
-            var request = new CreateExpenseRequest(
-                "Dinner",
-                150m,
-                Guid.NewGuid(),
-                Currency.PLN,
-                DateTime.UtcNow,
-                new CreateExpenseAllocationRequest(
-                    group.Id,
-                    new List<Guid> { outsiderId }));
-
-            await Assert.ThrowsAsync<UserIsNotGroupMemberException>(
-                () => _expenseService.CreateAsync(request));
-
-            _expenseRepositoryMock.Verify(
-                x => x.AddAsync(It.IsAny<Expense>()),
-                Times.Never);
-        }
-
 
         [Fact]
         public async Task CreateAsync_Should_CreateExpenseWithoutAllocation_When_AllocationIsNull()
@@ -337,11 +200,12 @@ namespace ExpenseSplitter.Application.Test
                 200m,
                 newCategoryId,
                 Currency.EUR,
-                newDate);
+                newDate,
+                null);
 
             var result = await _expenseService.UpdateAsync(request);
 
-            Assert.Equal(expenseId, result.expenseId);
+            Assert.Equal(expenseId, result.Id);
             Assert.Equal("New name", expense.Name);
             Assert.Equal(200m, expense.Amount);
             Assert.Equal(newCategoryId, expense.CategoryId);
@@ -372,7 +236,8 @@ namespace ExpenseSplitter.Application.Test
                 100m,
                 Guid.NewGuid(),
                 Currency.PLN,
-                DateTime.UtcNow);
+                DateTime.UtcNow,
+                null);
 
             await Assert.ThrowsAsync<ExpenseNotFoundException>(
                 () => _expenseService.UpdateAsync(request));
@@ -416,7 +281,8 @@ namespace ExpenseSplitter.Application.Test
                 0m,
                 Guid.NewGuid(),
                 Currency.PLN,
-                DateTime.UtcNow);
+                DateTime.UtcNow,
+                null);
 
             await Assert.ThrowsAsync<InvalidExpenseAmountException>(
                 () => _expenseService.UpdateAsync(request));
@@ -431,7 +297,7 @@ namespace ExpenseSplitter.Application.Test
         }
 
         [Fact]
-        public async Task UpdateAsync_Should_LeaveExistingAllocationsUnchanged()
+        public async Task UpdateAsync_Should_NotAddAllocations_When_RequestContainsAllocation()
         {
             var expenseId = Guid.NewGuid();
 
@@ -467,7 +333,10 @@ namespace ExpenseSplitter.Application.Test
                 150m,
                 Guid.NewGuid(),
                 Currency.PLN,
-                DateTime.UtcNow);
+                DateTime.UtcNow,
+                new CreateExpenseAllocationRequest(
+                    Guid.NewGuid(),
+                    new List<Guid> { Guid.NewGuid() }));
 
             await _expenseService.UpdateAsync(request);
 
@@ -514,7 +383,8 @@ namespace ExpenseSplitter.Application.Test
                 150m,
                 Guid.NewGuid(),
                 Currency.PLN,
-                DateTime.UtcNow);
+                DateTime.UtcNow,
+                null);
 
             await Assert.ThrowsAsync<UserIsNotExpenseOwnerException>(
                 () => _expenseService.UpdateAsync(request));
@@ -555,7 +425,7 @@ namespace ExpenseSplitter.Application.Test
 
             var result = await _expenseService.RemoveAsync(request);
 
-            Assert.Equal(expenseId, result.expenseId);
+            Assert.Equal(expenseId, result.Id);
 
             _expenseRepositoryMock.Verify(
                 x => x.FindByIdAsync(expenseId),

@@ -47,8 +47,6 @@ namespace ExpenseSplitter.Infrastructure.Extensions
             services.AddScoped<ICurrentUserService, CurrentUserService>();
             services.AddScoped<IGoogleTokenValidator, GoogleTokenValidator>();
 
-            services.AddScoped<IUserService, UserService>();
-
             return services;
         }
 

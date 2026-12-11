@@ -137,7 +137,7 @@ namespace ExpenseSplitter.Domain.Tests.Entities.Expense
         [Fact]
         public void Constructor_Should_SetCurrentDate_WhenDateIsNull()
         {
-            var beforeCreation = DateTime.UtcNow;
+            var beforeCreation = DateTime.Now;
 
             var expense = new ExpenseEntity(
                 Guid.NewGuid(),
@@ -148,7 +148,7 @@ namespace ExpenseSplitter.Domain.Tests.Entities.Expense
                 100m,
                 null);
 
-            var afterCreation = DateTime.UtcNow;
+            var afterCreation = DateTime.Now;
 
             Assert.InRange(expense.Date, beforeCreation, afterCreation);
         }

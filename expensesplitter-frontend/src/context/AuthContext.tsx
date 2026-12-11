@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useContext,
@@ -8,11 +7,7 @@ import {
 } from "react";
 
 import { authService } from "../services/authService";
-import type {
-  AuthUser,
-  LoginRequest,
-  UpdateUserProfileRequest,
-} from "../types/auth";
+import type { AuthUser, LoginRequest } from "../types/auth";
 
 interface AuthContextType {
   user: AuthUser | null;
@@ -22,7 +17,6 @@ interface AuthContextType {
   loginWithGoogle: (idToken: string) => Promise<void>;
   logout: () => void;
   linkGoogleAccount: (idToken: string) => Promise<void>;
-  updateProfile: (data: UpdateUserProfileRequest) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -95,19 +89,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     setUser(updatedUser);
   };
 
-  const updateProfile = async (
-    data: UpdateUserProfileRequest
-  ): Promise<void> => {
-    const token = localStorage.getItem(TOKEN_KEY);
-
-    if (!token) {
-      throw new Error("User is not authenticated.");
-    }
-
-    const updatedUser = await authService.updateProfile(data, token);
-    setUser(updatedUser);
-  };
-
   return (
     <AuthContext.Provider
       value={{
@@ -118,7 +99,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         loginWithGoogle,
         logout,
         linkGoogleAccount,
-        updateProfile,
       }}
     >
       {children}
