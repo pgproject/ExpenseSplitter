@@ -1,3 +1,4 @@
+
 import API_URL from "../config/api";
 
 import type {
@@ -6,9 +7,25 @@ import type {
   RegisterRequest,
   RegisterResponse,
   AuthUser,
+  UpdateUserProfileRequest,
 } from "../types/auth";
 
-const ENDPOINT = `${API_URL}/api/Auth`;
+const AUTH_ENDPOINT = `${API_URL}/api/Auth`;
+const USERS_ENDPOINT = `${API_URL}/api/users`;
+
+async function request<T>(
+  url: string,
+  options: RequestInit,
+  errorMessage: string
+): Promise<T> {
+  const response = await fetch(url, options);
+
+  if (!response.ok) {
+    throw new Error(errorMessage);
+  }
+
+  return response.json();
+}
 
 async function request<T>(
   url: string,
@@ -80,7 +97,7 @@ export const authService = {
   },
 
   async linkGoogleAccount(idToken: string, token: string): Promise<void> {
-    const response = await fetch(`${ENDPOINT}/link-google`, {
+    const response = await fetch(`${AUTH_ENDPOINT}/link-google`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
