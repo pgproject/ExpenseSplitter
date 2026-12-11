@@ -1,5 +1,4 @@
-﻿
-using ExpenseSplitter.Application.DTOs.ExpenseCategory.Request;
+﻿using ExpenseSplitter.Application.DTOs.ExpenseCategory;
 using ExpenseSplitter.Application.Interfaces;
 using ExpenseSplitter.Application.Interfaces.Users;
 using ExpenseSplitter.Application.Services;
@@ -14,6 +13,7 @@ namespace ExpenseSplitter.Application.Test
 {
     public class ExpenseCategoryServiceTest
     {
+
         private readonly Mock<IExpenseCategoryRepository> _expenseCategoryRepositoryMock = new();
         private readonly Mock<ICurrentUserService> _currentUserServiceMock = new();
         private readonly Mock<IUserRepository> _userRepositoryMock = new();
@@ -28,8 +28,17 @@ namespace ExpenseSplitter.Application.Test
                 _userRepositoryMock.Object);
         }
 
-        private void SetupUser(Guid userId, User? user = null)
+        [Fact]
+        public async Task CreateCategoryExpense_Should_CreateCategory_When_RequestIsValid()
         {
+            var userId = Guid.NewGuid();
+
+            var user = new User(
+                "user@test.com",
+                "password");
+
+            user.Id = userId;
+
             _currentUserServiceMock
                 .Setup(x => x.UserId)
                 .Returns(userId);
@@ -37,31 +46,12 @@ namespace ExpenseSplitter.Application.Test
             _userRepositoryMock
                 .Setup(x => x.FindByIdAsync(userId))
                 .ReturnsAsync(user);
-        }
 
-        private static User CreateUser(Guid userId)
-        {
-            var user = new User("user@test.com", "password");
-            user.Id = userId;
-            return user;
-        }
-
-        // CREATE
-
-        [Fact]
-        public async Task CreateCategoryExpense_Should_CreateCategory_When_RequestIsValid()
-        {
-            var userId = Guid.NewGuid();
-            var user = CreateUser(userId);
-
-            SetupUser(userId, user);
-
-            var request = new CreateCategoryExpenseRequest(Guid.NewGuid(), "Car");
+            var request = new CreateCategoryExpenseRequest("Car");
 
             var result = await _expenseCategoryService.CreateCategoryExpense(request);
 
-            Assert.Equal("Car", result.categoryName);
-            Assert.NotEqual(Guid.Empty, result.categoryId);
+            Assert.Equal("Car", result.name);
 
             _expenseCategoryRepositoryMock.Verify(
                 x => x.FindByNameAsync("Car", userId),
@@ -87,9 +77,15 @@ namespace ExpenseSplitter.Application.Test
         {
             var userId = Guid.NewGuid();
 
-            SetupUser(userId);
+            _currentUserServiceMock
+                .Setup(x => x.UserId)
+                .Returns(userId);
 
-            var request = new CreateCategoryExpenseRequest(Guid.NewGuid(), "Car");
+            _userRepositoryMock
+                .Setup(x => x.FindByIdAsync(userId))
+                .ReturnsAsync((User?)null);
+
+            var request = new CreateCategoryExpenseRequest("Car");
 
             await Assert.ThrowsAsync<UserNotFoundException>(() =>
                 _expenseCategoryService.CreateCategoryExpense(request));
@@ -107,14 +103,25 @@ namespace ExpenseSplitter.Application.Test
         public async Task CreateCategoryExpense_Should_Throw_When_UserIsNotAllowedToCreateCategory()
         {
             var userId = Guid.NewGuid();
-            var user = CreateUser(userId);
+
+            var user = new User(
+                "user@test.com",
+                "password");
+
+            user.Id = userId;
 
             user.UserSettings.ChangeUserSettings(
                 new UserSettings(false, false, true, true, Currency.PLN));
 
-            SetupUser(userId, user);
+            _currentUserServiceMock
+                .Setup(x => x.UserId)
+                .Returns(userId);
 
-            var request = new CreateCategoryExpenseRequest(Guid.NewGuid(), "Car");
+            _userRepositoryMock
+                .Setup(x => x.FindByIdAsync(userId))
+                .ReturnsAsync(user);
+
+            var request = new CreateCategoryExpenseRequest("Car");
 
             await Assert.ThrowsAsync<ThisUserIsNotAllowedToCreateExpenseCategoryException>(() =>
                 _expenseCategoryService.CreateCategoryExpense(request));
@@ -136,17 +143,30 @@ namespace ExpenseSplitter.Application.Test
         public async Task CreateCategoryExpense_Should_Throw_When_PrivateCategoryWithSameNameExists()
         {
             var userId = Guid.NewGuid();
-            var user = CreateUser(userId);
 
-            var existingCategory = new ExpenseCategory("Car", userId);
+            var user = new User(
+                "user@test.com",
+                "password");
 
-            SetupUser(userId, user);
+            user.Id = userId;
+
+            var existingCategory = new ExpenseCategory(
+                "Car",
+                userId);
+
+            _currentUserServiceMock
+                .Setup(x => x.UserId)
+                .Returns(userId);
+
+            _userRepositoryMock
+                .Setup(x => x.FindByIdAsync(userId))
+                .ReturnsAsync(user);
 
             _expenseCategoryRepositoryMock
                 .Setup(x => x.FindByNameAsync("Car", userId))
                 .ReturnsAsync(existingCategory);
 
-            var request = new CreateCategoryExpenseRequest(Guid.NewGuid(), "Car");
+            var request = new CreateCategoryExpenseRequest("Car");
 
             await Assert.ThrowsAsync<ExpenseCategoryNameAlreadyExistsException>(() =>
                 _expenseCategoryService.CreateCategoryExpense(request));
@@ -168,17 +188,30 @@ namespace ExpenseSplitter.Application.Test
         public async Task CreateCategoryExpense_Should_Throw_When_PublicCategoryWithSameNameExists()
         {
             var userId = Guid.NewGuid();
-            var user = CreateUser(userId);
 
-            var publicCategory = new ExpenseCategory("Car", null);
+            var user = new User(
+                "user@test.com",
+                "password");
 
-            SetupUser(userId, user);
+            user.Id = userId;
+
+            var publicCategory = new ExpenseCategory(
+                "Car",
+                null);
+
+            _currentUserServiceMock
+                .Setup(x => x.UserId)
+                .Returns(userId);
+
+            _userRepositoryMock
+                .Setup(x => x.FindByIdAsync(userId))
+                .ReturnsAsync(user);
 
             _expenseCategoryRepositoryMock
                 .Setup(x => x.FindPublicByNameAsync("Car"))
                 .ReturnsAsync(publicCategory);
 
-            var request = new CreateCategoryExpenseRequest(Guid.NewGuid(), "Car");
+            var request = new CreateCategoryExpenseRequest("Car");
 
             await Assert.ThrowsAsync<ExpenseCategoryNameAlreadyExistsException>(() =>
                 _expenseCategoryService.CreateCategoryExpense(request));
@@ -192,38 +225,50 @@ namespace ExpenseSplitter.Application.Test
                 Times.Never);
         }
 
-        // UPDATE
-
         [Fact]
-        public async Task UpdateCategoryExpense_Should_ChangeName_When_RequestIsValid()
+        public async Task ChangeCategoryExpenseName_Should_ChangeName_When_RequestIsValid()
         {
             var userId = Guid.NewGuid();
-            var user = CreateUser(userId);
 
-            var category = new ExpenseCategory("Car", userId);
+            var user = new User(
+                "user@test.com",
+                "password");
 
-            SetupUser(userId, user);
+            user.Id = userId;
+
+            var category = new ExpenseCategory(
+                "Car",
+                userId);
+
+            _currentUserServiceMock
+                .Setup(x => x.UserId)
+                .Returns(userId);
+
+            _userRepositoryMock
+                .Setup(x => x.FindByIdAsync(userId))
+                .ReturnsAsync(user);
 
             _expenseCategoryRepositoryMock
-                .Setup(x => x.FindByIdAsync(category.Id))
+                .Setup(x => x.FindByNameAsync("Car", userId))
                 .ReturnsAsync(category);
 
-            var request = new UpdateExpenseCategoryRequest(category.Id, "Sport");
+            _expenseCategoryRepositoryMock
+                .Setup(x => x.FindByNameAsync("Sport", userId))
+                .ReturnsAsync((ExpenseCategory?)null);
 
-            var result = await _expenseCategoryService.UpdateCategoryExpense(request);
+            _expenseCategoryRepositoryMock
+                .Setup(x => x.FindPublicByNameAsync("Sport"))
+                .ReturnsAsync((ExpenseCategory?)null);
 
-            Assert.Equal(category.Id, result.categoryId);
-            Assert.Equal("Car", result.oldName);
+            var request = new ChangeCategoryExpenseNameRequest(
+                "Car",
+                "Sport");
+
+            var result = await _expenseCategoryService.ChangeCategoryExpenseName(request);
+
             Assert.Equal("Sport", result.newName);
             Assert.Equal("Sport", category.Name);
-
-            _expenseCategoryRepositoryMock.Verify(
-                x => x.FindByNameAsync("Sport", userId),
-                Times.Once);
-
-            _expenseCategoryRepositoryMock.Verify(
-                x => x.FindPublicByNameAsync("Sport"),
-                Times.Once);
+            Assert.Equal("Car", result.currentName);
 
             _expenseCategoryRepositoryMock.Verify(
                 x => x.SaveChangesAsync(),
@@ -231,23 +276,36 @@ namespace ExpenseSplitter.Application.Test
         }
 
         [Fact]
-        public async Task UpdateCategoryExpense_Should_Throw_When_UserIsNotAllowedToEditCategory()
+        public async Task ChangeCategoryExpenseName_Should_Throw_When_UserIsNotAllowedToEditCategory()
         {
             var userId = Guid.NewGuid();
-            var user = CreateUser(userId);
+
+            var user = new User(
+                "user@test.com",
+                "password");
+
+            user.Id = userId;
 
             user.UserSettings.ChangeUserSettings(
                 new UserSettings(false, true, false, true, Currency.PLN));
 
-            SetupUser(userId, user);
+            _currentUserServiceMock
+                .Setup(x => x.UserId)
+                .Returns(userId);
 
-            var request = new UpdateExpenseCategoryRequest(Guid.NewGuid(), "Sport");
+            _userRepositoryMock
+                .Setup(x => x.FindByIdAsync(userId))
+                .ReturnsAsync(user);
+
+            var request = new ChangeCategoryExpenseNameRequest(
+                "Car",
+                "Sport");
 
             await Assert.ThrowsAsync<ThisUserIsNotAllowedToEditExpenseCategoryException>(() =>
-                _expenseCategoryService.UpdateCategoryExpense(request));
+                _expenseCategoryService.ChangeCategoryExpenseName(request));
 
             _expenseCategoryRepositoryMock.Verify(
-                x => x.FindByIdAsync(It.IsAny<Guid>()),
+                x => x.FindByNameAsync(It.IsAny<string>(), It.IsAny<Guid>()),
                 Times.Never);
 
             _expenseCategoryRepositoryMock.Verify(
@@ -256,22 +314,34 @@ namespace ExpenseSplitter.Application.Test
         }
 
         [Fact]
-        public async Task UpdateCategoryExpense_Should_Throw_When_CategoryDoesNotExist()
+        public async Task ChangeCategoryExpenseName_Should_Throw_When_CategoryDoesNotExist()
         {
             var userId = Guid.NewGuid();
-            var user = CreateUser(userId);
-            var categoryId = Guid.NewGuid();
 
-            SetupUser(userId, user);
+            var user = new User(
+                "user@test.com",
+                "password");
+
+            user.Id = userId;
+
+            _currentUserServiceMock
+                .Setup(x => x.UserId)
+                .Returns(userId);
+
+            _userRepositoryMock
+                .Setup(x => x.FindByIdAsync(userId))
+                .ReturnsAsync(user);
 
             _expenseCategoryRepositoryMock
-                .Setup(x => x.FindByIdAsync(categoryId))
+                .Setup(x => x.FindByNameAsync("Car", userId))
                 .ReturnsAsync((ExpenseCategory?)null);
 
-            var request = new UpdateExpenseCategoryRequest(categoryId, "Sport");
+            var request = new ChangeCategoryExpenseNameRequest(
+                "Car",
+                "Sport");
 
             await Assert.ThrowsAsync<InvalidCategoryExpenseException>(() =>
-                _expenseCategoryService.UpdateCategoryExpense(request));
+                _expenseCategoryService.ChangeCategoryExpenseName(request));
 
             _expenseCategoryRepositoryMock.Verify(
                 x => x.SaveChangesAsync(),
@@ -279,48 +349,38 @@ namespace ExpenseSplitter.Application.Test
         }
 
         [Fact]
-        public async Task UpdateCategoryExpense_Should_Throw_When_CategoryBelongsToAnotherUser()
+        public async Task ChangeCategoryExpenseName_Should_Throw_When_NewNameIsSameAsCurrentName()
         {
             var userId = Guid.NewGuid();
-            var anotherUserId = Guid.NewGuid();
 
-            var user = CreateUser(userId);
-            var category = new ExpenseCategory("Car", anotherUserId);
+            var user = new User(
+                "user@test.com",
+                "password");
 
-            SetupUser(userId, user);
+            user.Id = userId;
 
-            _expenseCategoryRepositoryMock
-                .Setup(x => x.FindByIdAsync(category.Id))
-                .ReturnsAsync(category);
+            var category = new ExpenseCategory(
+                "Car",
+                userId);
 
-            var request = new UpdateExpenseCategoryRequest(category.Id, "Sport");
+            _currentUserServiceMock
+                .Setup(x => x.UserId)
+                .Returns(userId);
 
-            await Assert.ThrowsAsync<InvalidCategoryExpenseException>(() =>
-                _expenseCategoryService.UpdateCategoryExpense(request));
-
-            _expenseCategoryRepositoryMock.Verify(
-                x => x.SaveChangesAsync(),
-                Times.Never);
-        }
-
-        [Fact]
-        public async Task UpdateCategoryExpense_Should_Throw_When_NewNameIsSameAsCurrentName()
-        {
-            var userId = Guid.NewGuid();
-            var user = CreateUser(userId);
-
-            var category = new ExpenseCategory("Car", userId);
-
-            SetupUser(userId, user);
+            _userRepositoryMock
+                .Setup(x => x.FindByIdAsync(userId))
+                .ReturnsAsync(user);
 
             _expenseCategoryRepositoryMock
-                .Setup(x => x.FindByIdAsync(category.Id))
+                .Setup(x => x.FindByNameAsync("Car", userId))
                 .ReturnsAsync(category);
 
-            var request = new UpdateExpenseCategoryRequest(category.Id, "Car");
+            var request = new ChangeCategoryExpenseNameRequest(
+                "Car",
+                "Car");
 
             await Assert.ThrowsAsync<ExpenseCategoryNameUnchangedException>(() =>
-                _expenseCategoryService.UpdateCategoryExpense(request));
+                _expenseCategoryService.ChangeCategoryExpenseName(request));
 
             _expenseCategoryRepositoryMock.Verify(
                 x => x.SaveChangesAsync(),
@@ -328,28 +388,46 @@ namespace ExpenseSplitter.Application.Test
         }
 
         [Fact]
-        public async Task UpdateCategoryExpense_Should_Throw_When_NewNameAlreadyExistsForUser()
+        public async Task ChangeCategoryExpenseName_Should_Throw_When_NewNameAlreadyExistsForUser()
         {
             var userId = Guid.NewGuid();
-            var user = CreateUser(userId);
 
-            var currentCategory = new ExpenseCategory("Car", userId);
-            var existingCategory = new ExpenseCategory("Sport", userId);
+            var user = new User(
+                "user@test.com",
+                "password");
 
-            SetupUser(userId, user);
+            user.Id = userId;
+
+            var currentCategory = new ExpenseCategory(
+                "Car",
+                userId);
+
+            var existingCategory = new ExpenseCategory(
+                "Sport",
+                userId);
+
+            _currentUserServiceMock
+                .Setup(x => x.UserId)
+                .Returns(userId);
+
+            _userRepositoryMock
+                .Setup(x => x.FindByIdAsync(userId))
+                .ReturnsAsync(user);
 
             _expenseCategoryRepositoryMock
-                .Setup(x => x.FindByIdAsync(currentCategory.Id))
+                .Setup(x => x.FindByNameAsync("Car", userId))
                 .ReturnsAsync(currentCategory);
 
             _expenseCategoryRepositoryMock
                 .Setup(x => x.FindByNameAsync("Sport", userId))
                 .ReturnsAsync(existingCategory);
 
-            var request = new UpdateExpenseCategoryRequest(currentCategory.Id, "Sport");
+            var request = new ChangeCategoryExpenseNameRequest(
+                "Car",
+                "Sport");
 
             await Assert.ThrowsAsync<ExpenseCategoryNameAlreadyExistsException>(() =>
-                _expenseCategoryService.UpdateCategoryExpense(request));
+                _expenseCategoryService.ChangeCategoryExpenseName(request));
 
             _expenseCategoryRepositoryMock.Verify(
                 x => x.FindPublicByNameAsync(It.IsAny<string>()),
@@ -361,76 +439,87 @@ namespace ExpenseSplitter.Application.Test
         }
 
         [Fact]
-        public async Task UpdateCategoryExpense_Should_Throw_When_NewNameAlreadyExistsAsPublicCategory()
+        public async Task ChangeCategoryExpenseName_Should_Throw_When_NewNameAlreadyExistsAsPublicCategory()
         {
             var userId = Guid.NewGuid();
-            var user = CreateUser(userId);
 
-            var currentCategory = new ExpenseCategory("Car", userId);
-            var publicCategory = new ExpenseCategory("Sport", null);
+            var user = new User(
+                "user@test.com",
+                "password");
 
-            SetupUser(userId, user);
+            user.Id = userId;
+
+            var currentCategory = new ExpenseCategory(
+                "Car",
+                userId);
+
+            var publicCategory = new ExpenseCategory(
+                "Sport",
+                null);
+
+            _currentUserServiceMock
+                .Setup(x => x.UserId)
+                .Returns(userId);
+
+            _userRepositoryMock
+                .Setup(x => x.FindByIdAsync(userId))
+                .ReturnsAsync(user);
 
             _expenseCategoryRepositoryMock
-                .Setup(x => x.FindByIdAsync(currentCategory.Id))
+                .Setup(x => x.FindByNameAsync("Car", userId))
                 .ReturnsAsync(currentCategory);
+
+            _expenseCategoryRepositoryMock
+                .Setup(x => x.FindByNameAsync("Sport", userId))
+                .ReturnsAsync((ExpenseCategory?)null);
 
             _expenseCategoryRepositoryMock
                 .Setup(x => x.FindPublicByNameAsync("Sport"))
                 .ReturnsAsync(publicCategory);
 
-            var request = new UpdateExpenseCategoryRequest(currentCategory.Id, "Sport");
+            var request = new ChangeCategoryExpenseNameRequest(
+                "Car",
+                "Sport");
 
             await Assert.ThrowsAsync<ExpenseCategoryNameAlreadyExistsException>(() =>
-                _expenseCategoryService.UpdateCategoryExpense(request));
+                _expenseCategoryService.ChangeCategoryExpenseName(request));
 
             _expenseCategoryRepositoryMock.Verify(
                 x => x.SaveChangesAsync(),
                 Times.Never);
         }
-
-        [Fact]
-        public async Task UpdateCategoryExpense_Should_Throw_When_UserDoesNotExist()
-        {
-            var userId = Guid.NewGuid();
-
-            SetupUser(userId);
-
-            var request = new UpdateExpenseCategoryRequest(Guid.NewGuid(), "Sport");
-
-            await Assert.ThrowsAsync<UserNotFoundException>(() =>
-                _expenseCategoryService.UpdateCategoryExpense(request));
-
-            _expenseCategoryRepositoryMock.Verify(
-                x => x.FindByIdAsync(It.IsAny<Guid>()),
-                Times.Never);
-
-            _expenseCategoryRepositoryMock.Verify(
-                x => x.SaveChangesAsync(),
-                Times.Never);
-        }
-
-        // REMOVE
 
         [Fact]
         public async Task RemoveCategoryExpense_Should_RemoveCategory_When_RequestIsValid()
         {
             var userId = Guid.NewGuid();
-            var user = CreateUser(userId);
 
-            var category = new ExpenseCategory("Car", userId);
+            var user = new User(
+                "user@test.com",
+                "password");
 
-            SetupUser(userId, user);
+            user.Id = userId;
+
+            var category = new ExpenseCategory(
+                "Car",
+                userId);
+
+            _currentUserServiceMock
+                .Setup(x => x.UserId)
+                .Returns(userId);
+
+            _userRepositoryMock
+                .Setup(x => x.FindByIdAsync(userId))
+                .ReturnsAsync(user);
 
             _expenseCategoryRepositoryMock
-                .Setup(x => x.FindByIdAsync(category.Id))
+                .Setup(x => x.FindByNameAsync("Car", userId))
                 .ReturnsAsync(category);
 
-            var request = new RemoveCategoryExpenseRequest(category.Id);
+            var request = new RemoveCategoryExpenseRequest("Car");
 
             var result = await _expenseCategoryService.RemoveCategoryExpense(request);
 
-            Assert.Equal(category.Id, result.categoryId);
             Assert.Equal("Car", result.categoryName);
 
             _expenseCategoryRepositoryMock.Verify(
@@ -446,20 +535,31 @@ namespace ExpenseSplitter.Application.Test
         public async Task RemoveCategoryExpense_Should_Throw_When_UserIsNotAllowedToRemoveCategory()
         {
             var userId = Guid.NewGuid();
-            var user = CreateUser(userId);
+
+            var user = new User(
+                "user@test.com",
+                "password");
+
+            user.Id = userId;
 
             user.UserSettings.ChangeUserSettings(
                 new UserSettings(false, true, true, false, Currency.PLN));
 
-            SetupUser(userId, user);
+            _currentUserServiceMock
+                .Setup(x => x.UserId)
+                .Returns(userId);
 
-            var request = new RemoveCategoryExpenseRequest(Guid.NewGuid());
+            _userRepositoryMock
+                .Setup(x => x.FindByIdAsync(userId))
+                .ReturnsAsync(user);
+
+            var request = new RemoveCategoryExpenseRequest("Car");
 
             await Assert.ThrowsAsync<ThisUserIsNotAllowedToDeleteExpenseCategoryException>(() =>
                 _expenseCategoryService.RemoveCategoryExpense(request));
 
             _expenseCategoryRepositoryMock.Verify(
-                x => x.FindByIdAsync(It.IsAny<Guid>()),
+                x => x.FindByNameAsync(It.IsAny<string>(), It.IsAny<Guid>()),
                 Times.Never);
 
             _expenseCategoryRepositoryMock.Verify(
@@ -475,16 +575,26 @@ namespace ExpenseSplitter.Application.Test
         public async Task RemoveCategoryExpense_Should_Throw_When_CategoryDoesNotExist()
         {
             var userId = Guid.NewGuid();
-            var user = CreateUser(userId);
-            var categoryId = Guid.NewGuid();
 
-            SetupUser(userId, user);
+            var user = new User(
+                "user@test.com",
+                "password");
+
+            user.Id = userId;
+
+            _currentUserServiceMock
+                .Setup(x => x.UserId)
+                .Returns(userId);
+
+            _userRepositoryMock
+                .Setup(x => x.FindByIdAsync(userId))
+                .ReturnsAsync(user);
 
             _expenseCategoryRepositoryMock
-                .Setup(x => x.FindByIdAsync(categoryId))
+                .Setup(x => x.FindByNameAsync("Car", userId))
                 .ReturnsAsync((ExpenseCategory?)null);
 
-            var request = new RemoveCategoryExpenseRequest(categoryId);
+            var request = new RemoveCategoryExpenseRequest("Car");
 
             await Assert.ThrowsAsync<InvalidCategoryExpenseException>(() =>
                 _expenseCategoryService.RemoveCategoryExpense(request));
@@ -499,27 +609,27 @@ namespace ExpenseSplitter.Application.Test
         }
 
         [Fact]
-        public async Task RemoveCategoryExpense_Should_Throw_When_CategoryBelongsToAnotherUser()
+        public async Task ChangeCategoryExpenseName_Should_Throw_When_UserDoesNotExist()
         {
             var userId = Guid.NewGuid();
-            var anotherUserId = Guid.NewGuid();
 
-            var user = CreateUser(userId);
-            var category = new ExpenseCategory("Car", anotherUserId);
+            _currentUserServiceMock
+                .Setup(x => x.UserId)
+                .Returns(userId);
 
-            SetupUser(userId, user);
+            _userRepositoryMock
+                .Setup(x => x.FindByIdAsync(userId))
+                .ReturnsAsync((User?)null);
 
-            _expenseCategoryRepositoryMock
-                .Setup(x => x.FindByIdAsync(category.Id))
-                .ReturnsAsync(category);
+            var request = new ChangeCategoryExpenseNameRequest(
+                "Car",
+                "Sport");
 
-            var request = new RemoveCategoryExpenseRequest(category.Id);
-
-            await Assert.ThrowsAsync<InvalidCategoryExpenseException>(() =>
-                _expenseCategoryService.RemoveCategoryExpense(request));
+            await Assert.ThrowsAsync<UserNotFoundException>(() =>
+                _expenseCategoryService.ChangeCategoryExpenseName(request));
 
             _expenseCategoryRepositoryMock.Verify(
-                x => x.DeleteAsync(It.IsAny<ExpenseCategory>()),
+                x => x.FindByNameAsync(It.IsAny<string>(), It.IsAny<Guid>()),
                 Times.Never);
 
             _expenseCategoryRepositoryMock.Verify(
@@ -532,15 +642,21 @@ namespace ExpenseSplitter.Application.Test
         {
             var userId = Guid.NewGuid();
 
-            SetupUser(userId);
+            _currentUserServiceMock
+                .Setup(x => x.UserId)
+                .Returns(userId);
 
-            var request = new RemoveCategoryExpenseRequest(Guid.NewGuid());
+            _userRepositoryMock
+                .Setup(x => x.FindByIdAsync(userId))
+                .ReturnsAsync((User?)null);
+
+            var request = new RemoveCategoryExpenseRequest("Car");
 
             await Assert.ThrowsAsync<UserNotFoundException>(() =>
                 _expenseCategoryService.RemoveCategoryExpense(request));
 
             _expenseCategoryRepositoryMock.Verify(
-                x => x.FindByIdAsync(It.IsAny<Guid>()),
+                x => x.FindByNameAsync(It.IsAny<string>(), It.IsAny<Guid>()),
                 Times.Never);
 
             _expenseCategoryRepositoryMock.Verify(
@@ -553,4 +669,3 @@ namespace ExpenseSplitter.Application.Test
         }
     }
 }
-

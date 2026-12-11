@@ -60,13 +60,5 @@ namespace ExpenseSplitter.Api.Controllers
 
             return Ok(expenses);
         }
-
-        [HttpGet("group/{groupId:guid}/balances")]
-        public async Task<ActionResult<GroupBalancesResponse>> GetGroupBalances(Guid groupId)
-        {
-            var balances = await _expenseService.GetGroupBalancesAsync(groupId);
-
-            return Ok(balances);
-        }
     }
 }

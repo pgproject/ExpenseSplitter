@@ -35,7 +35,6 @@ namespace ExpenseSplitter.Infrastructure.Repositories
         public Task<List<Expense>> FindAllForGroup(Guid groupId)
         {
             return _dbContext.Expenses
-                .Include(x => x.ExpenseAllocations)
                 .Where(x => x.ExpenseAllocations.Any(a => a.GroupId == groupId))
                 .ToListAsync();
         }
