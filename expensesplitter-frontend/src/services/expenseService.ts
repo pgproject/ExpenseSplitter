@@ -67,18 +67,4 @@ export const expenseService = {
   async getByGroup(groupId: string): Promise<GetExpensesResponse[]> {
     return sendRequest("GET", `${ENDPOINT}/group/${groupId}`);
   },
-
-  async getGroupBalances(groupId: string): Promise<GroupBalancesResponse> {
-    return sendRequest("GET", `${ENDPOINT}/group/${groupId}/balances`);
-  },
-
-  async getDetails(
-    groupId: string,
-    expenseId: string
-  ): Promise<ExpenseDetailsResponse> {
-    return sendRequest(
-      "GET",
-      `${GROUPS_ENDPOINT}/${groupId}/expenses/${expenseId}`
-    );
-  },
 };

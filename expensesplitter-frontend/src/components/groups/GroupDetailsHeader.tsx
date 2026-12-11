@@ -1,16 +1,13 @@
-
 import { Link } from "react-router-dom";
-import { ArrowLeft, Plus, Settings } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 
 interface GroupDetailsHeaderProps {
-  groupId: string;
   groupName: string;
   membersCount: number;
   onAddExpense: () => void;
 }
 
 function GroupDetailsHeader({
-  groupId,
   groupName,
   membersCount,
   onAddExpense,
@@ -29,21 +26,12 @@ function GroupDetailsHeader({
           <p>{membersCount} members · Group details</p>
         </div>
 
-        <div className="group-header-actions">
-          <Link
-            to={`/groups/${groupId}/settings`}
-            className="secondary-button"
-          >
-            <Settings size={18} /> Group settings
-          </Link>
-
-          <button
-            className="primary-button"
-            onClick={onAddExpense}
-          >
-            <Plus size={18} /> Add expense
-          </button>
-        </div>
+        <button
+          className="primary-button"
+          onClick={onAddExpense}
+        >
+          <Plus size={18} /> Add expense
+        </button>
       </header>
     </>
   );
