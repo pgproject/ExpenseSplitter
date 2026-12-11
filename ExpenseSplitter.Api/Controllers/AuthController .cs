@@ -63,27 +63,5 @@ namespace ExpenseSplitter.Api.Controllers
 
             return Ok();
         }
-
-        [Authorize]
-        [HttpGet("me")]
-        public async Task<IActionResult> Me()
-        {
-            string? userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-            if (!Guid.TryParse(userIdClaim, out Guid userId))
-            {
-                return Unauthorized();
-            }
-
-            bool googleConnected = await _authService.HasGoogleAccountAsync(userId);
-
-            return Ok(new
-            {
-                Id = userId,
-                Email = User.FindFirstValue(ClaimTypes.Email),
-                Role = User.FindFirstValue(ClaimTypes.Role),
-                GoogleConnected = googleConnected
-            });
-        }
     }
 }

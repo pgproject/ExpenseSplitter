@@ -25,7 +25,8 @@ export function useCreateExpense(
   groupId: string | undefined,
   group: GetGroupDetailsResponse | null,
   categories: GetExpenseCategoriesResponse[],
-  setExpenses: Dispatch<SetStateAction<GetExpensesResponse[]>>
+  setExpenses: Dispatch<SetStateAction<GetExpensesResponse[]>>,
+  refreshBalances: () => Promise<void>
 ) {
   const [isCreateExpenseOpen, setIsCreateExpenseOpen] = useState(false);
   const [expenseName, setExpenseName] = useState("");
@@ -119,6 +120,7 @@ export function useCreateExpense(
 
       setExpenses(sortedExpenses);
 
+      await refreshBalances();
       setExpenseName("");
       setAmount("");
       setCategoryId(categories[0]?.categoryId ?? "");

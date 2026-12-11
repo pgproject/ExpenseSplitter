@@ -13,14 +13,16 @@ function SettingsPage() {
       </header>
 
       <section className="content-grid">
-        <div className="panel">
-          <div className="panel-header">
-            <h3>
-              <User size={20} /> Profile
-            </h3>
-          </div>
+        <Link to="/settings/profile" className="settings-link">
+          <div className="panel">
+            <div className="panel-header">
+              <h3>
+                <User size={20} /> Profile
+              </h3>
+            </div>
           <p>Manage your personal information.</p>
         </div>
+      </Link>
 
         <Link to="/settings/login-security" className="settings-link">
           <div className="panel">

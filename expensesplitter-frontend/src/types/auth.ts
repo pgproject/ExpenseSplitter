@@ -24,5 +24,12 @@ export interface AuthUser {
   id: string;
   email: string;
   role: number;
+  firstName: string | null;
+  lastName: string | null;
   googleConnected: boolean;
+}
+
+export interface UpdateUserProfileRequest {
+  firstName: string | null;
+  lastName: string | null;
 }
