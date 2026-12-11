@@ -11,12 +11,14 @@ import AppLayout from "./components/layout/AppLayout";
 
 import "./App.css";
 
+import ProfilePage from "./pages/ProfilePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import GroupDetailsPage from "./pages/GroupDetailsPage";
 import SettingsPage from "./pages/SettingsPage";
 import LoginSecurityPage from "./pages/LoginSecurityPage";
 import DashboardPage from "./pages/DashboardPage";
+import GroupSettingsPage from "./pages/GroupSettingsPage";
 
 import { useAuth } from "./context/AuthContext";
 
@@ -55,6 +57,11 @@ function App() {
           />
 
           <Route
+            path="groups/:groupId/settings"
+            element={<GroupSettingsPage />}
+          />
+
+          <Route
             path="settings"
             element={<SettingsPage />}
           />
@@ -62,6 +69,11 @@ function App() {
           <Route
             path="settings/login-security"
             element={<LoginSecurityPage />}
+          />
+
+          <Route
+            path="settings/profile"
+            element={<ProfilePage />}
           />
         </Route>
 

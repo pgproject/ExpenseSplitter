@@ -45,6 +45,9 @@ export interface GetExpensesResponse {
   amount: number;
   categoryId: string;
   userIdAdded: string;
+  userAddedFirstName: string | null;
+  userAddedLastName: string | null;
+  userAddedEmail: string;
   date: string;
   currency: Currency;
   allocations: ExpenseAllocationResponse[];
@@ -53,4 +56,42 @@ export interface GetExpensesResponse {
 export interface ExpenseAllocationResponse {
   groupId: string;
   participantUserIds: string[];
+}
+
+export interface GroupBalancesResponse {
+  groupId: string;
+  balances: UserBalanceResponse[];
+}
+
+export interface UserBalanceResponse {
+  userId: string;
+  paid: number;
+  owed: number;
+  balance: number;
+  currency: number;
+  firstName: string | null;
+  lastName: string | null;
+  email: string;
+}
+
+export interface ExpenseDetailsResponse {
+  expenseId: string;
+  name: string;
+  amount: number;
+  categoryId: string;
+  userIdAdded: string;
+  userAddedFirstName: string | null;
+  userAddedLastName: string | null;
+  userAddedEmail: string;
+  date: string;
+  currency: Currency;
+  participants: ExpenseParticipantResponse[];
+}
+
+export interface ExpenseParticipantResponse {
+  userId: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string;
+  share: number;
 }

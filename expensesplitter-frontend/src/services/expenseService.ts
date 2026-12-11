@@ -1,3 +1,4 @@
+
 import API_URL from "../config/api";
 
 import type {
@@ -8,9 +9,12 @@ import type {
   RemoveExpenseRequest,
   RemoveExpenseResponse,
   GetExpensesResponse,
+  GroupBalancesResponse,
+  ExpenseDetailsResponse,
 } from "../types/expense";
 
 const ENDPOINT = `${API_URL}/api/expenses`;
+const GROUPS_ENDPOINT = `${API_URL}/api/groups`;
 
 async function sendRequest<T>(
   method: RequestInit["method"],
