@@ -1,3 +1,4 @@
+
 import API_URL from "../config/api";
 
 import type {
@@ -8,9 +9,12 @@ import type {
   RemoveExpenseRequest,
   RemoveExpenseResponse,
   GetExpensesResponse,
+  GroupBalancesResponse,
+  ExpenseDetailsResponse,
 } from "../types/expense";
 
 const ENDPOINT = `${API_URL}/api/expenses`;
+const GROUPS_ENDPOINT = `${API_URL}/api/groups`;
 
 async function sendRequest<T>(
   method: RequestInit["method"],
@@ -62,5 +66,19 @@ export const expenseService = {
 
   async getByGroup(groupId: string): Promise<GetExpensesResponse[]> {
     return sendRequest("GET", `${ENDPOINT}/group/${groupId}`);
+  },
+
+  async getGroupBalances(groupId: string): Promise<GroupBalancesResponse> {
+    return sendRequest("GET", `${ENDPOINT}/group/${groupId}/balances`);
+  },
+
+  async getDetails(
+    groupId: string,
+    expenseId: string
+  ): Promise<ExpenseDetailsResponse> {
+    return sendRequest(
+      "GET",
+      `${GROUPS_ENDPOINT}/${groupId}/expenses/${expenseId}`
+    );
   },
 };

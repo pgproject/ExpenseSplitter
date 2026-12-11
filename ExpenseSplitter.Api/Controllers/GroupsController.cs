@@ -1,5 +1,7 @@
-﻿using ExpenseSplitter.Application.DTOs.Groups.Request;
+﻿using ExpenseSplitter.Application.DTOs.Expense.Response;
+using ExpenseSplitter.Application.DTOs.Groups.Request;
 using ExpenseSplitter.Application.DTOs.Groups.Response;
+using ExpenseSplitter.Application.Interfaces;
 using ExpenseSplitter.Application.Interfaces.Groups;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -12,9 +14,11 @@ namespace ExpenseSplitter.Api.Controllers
     public class GroupsController : ControllerBase
     {
         private readonly IGroupService _groupService;
-        public GroupsController(IGroupService groupService)
+        private readonly IExpenseService _expenseService;
+        public GroupsController(IGroupService groupService, IExpenseService expenseService)
         {
             _groupService = groupService;
+            _expenseService = expenseService;
         }
 
         [HttpPost]
@@ -61,6 +65,15 @@ namespace ExpenseSplitter.Api.Controllers
         public async Task<ActionResult<GetGroupDetailsResponse>> GetById(Guid groupId)
         {
             var response = await _groupService.GetByIdAsync(groupId);
+
+            return Ok(response);
+        }
+        [HttpGet("{groupId:guid}/expenses/{expenseId:guid}")]
+        public async Task<ActionResult<ExpenseDetailsResponse>> GetExpenseDetails(Guid groupId, Guid expenseId)
+        {
+            var response = await _expenseService.GetDetailsAsync(
+                groupId,
+                expenseId);
 
             return Ok(response);
         }

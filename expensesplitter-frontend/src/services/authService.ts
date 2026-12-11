@@ -1,3 +1,4 @@
+
 import API_URL from "../config/api";
 
 import type {
@@ -6,9 +7,11 @@ import type {
   RegisterRequest,
   RegisterResponse,
   AuthUser,
+  UpdateUserProfileRequest,
 } from "../types/auth";
 
-const ENDPOINT = `${API_URL}/api/Auth`;
+const AUTH_ENDPOINT = `${API_URL}/api/Auth`;
+const USERS_ENDPOINT = `${API_URL}/api/users`;
 
 async function request<T>(
   url: string,
@@ -27,7 +30,7 @@ async function request<T>(
 export const authService = {
   async login(data: LoginRequest): Promise<LoginResponse> {
     return request(
-      `${ENDPOINT}/login`,
+      `${AUTH_ENDPOINT}/login`,
       {
         method: "POST",
         headers: {
@@ -41,7 +44,7 @@ export const authService = {
 
   async register(data: RegisterRequest): Promise<RegisterResponse> {
     return request(
-      `${ENDPOINT}/register`,
+      `${AUTH_ENDPOINT}/register`,
       {
         method: "POST",
         headers: {
@@ -54,20 +57,37 @@ export const authService = {
   },
 
   async getCurrentUser(token: string): Promise<AuthUser> {
-    return request(
-      `${ENDPOINT}/me`,
+    const response = await request<{
+      userId: string;
+      email: string;
+      role: number;
+      firstName: string | null;
+      lastName: string | null;
+      googleConnected: boolean;
+    }>(
+      `${USERS_ENDPOINT}/me`,
       {
+        method: "GET",
         headers: {
           Authorization: `Bearer ${token}`,
         },
       },
       "Nie udało się pobrać danych użytkownika."
     );
+
+    return {
+      id: response.userId,
+      email: response.email,
+      role: response.role,
+      firstName: response.firstName,
+      lastName: response.lastName,
+      googleConnected: response.googleConnected,
+    };
   },
 
   async loginWithGoogle(idToken: string): Promise<LoginResponse> {
     return request(
-      `${ENDPOINT}/google`,
+      `${AUTH_ENDPOINT}/google`,
       {
         method: "POST",
         headers: {
@@ -80,7 +100,7 @@ export const authService = {
   },
 
   async linkGoogleAccount(idToken: string, token: string): Promise<void> {
-    const response = await fetch(`${ENDPOINT}/link-google`, {
+    const response = await fetch(`${AUTH_ENDPOINT}/link-google`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -92,5 +112,36 @@ export const authService = {
     if (!response.ok) {
       throw new Error("Nie udało się połączyć konta Google.");
     }
+  },
+
+  async updateProfile(data: UpdateUserProfileRequest,token: string): Promise<AuthUser> {
+    const response = await request<{
+      userId: string;
+      email: string;
+      role: number;
+      firstName: string | null;
+      lastName: string | null;
+      googleConnected: boolean;
+    }>(
+      `${USERS_ENDPOINT}/me`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(data),
+      },
+      "Nie udało się zaktualizować profilu."
+    );
+
+    return {
+      id: response.userId,
+      email: response.email,
+      role: response.role,
+      firstName: response.firstName,
+      lastName: response.lastName,
+      googleConnected: response.googleConnected,
+    };
   },
 };

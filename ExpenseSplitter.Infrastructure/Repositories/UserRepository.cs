@@ -54,5 +54,12 @@ namespace ExpenseSplitter.Infrastructure.Repositories
         {
             return _dbContext.Users.FirstOrDefaultAsync(x => x.GoogleId == googleId);
         }
+
+        public Task<List<User>> FindByIdsAsync(IEnumerable<Guid> userIds)
+        {
+            return _dbContext.Users
+                .Where(user => userIds.Contains(user.Id))
+                .ToListAsync();
+        }
     }
 }
