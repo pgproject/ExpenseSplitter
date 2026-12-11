@@ -8,7 +8,8 @@ namespace ExpenseSplitter.Application.Interfaces
         Task<UpdateExpenseResponse> UpdateAsync(UpdateExpenseRequest request);
         Task<RemoveExpenseResponse> RemoveAsync(RemoveExpenseRequest request);
         Task<List<GetExpensesResponse>> GetAllAsync();
-
         Task<List<GetExpensesResponse>> GetByGroupAsync(Guid groupId);
+        Task<GroupBalancesResponse> GetGroupBalancesAsync(Guid groupId);
+        Task<ExpenseDetailsResponse> GetDetailsAsync(Guid groupId, Guid expenseId);
     }
 }
